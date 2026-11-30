@@ -1,9 +1,25 @@
-import React from 'react'
-import TaskTable from '@/components/TaskTable'
-import useTasks from '@/hooks/useTasks'
+import { useCallback, useState } from "react";
+import TaskTable from "@/components/TaskTable";
+import TaskFilters from "@/components/TaskFilters";
+import Pagination from "@/components/Pagination";
+import useTasks from "@/hooks/useTasks";
 
 function CompletedTasks() {
-  const { tasks, loading, error } = useTasks("Completed")
+  const [filters, setFilters] = useState({
+    status: "Completed",
+    priority: "",
+    category: "",
+    search: "",
+    page: 1,
+    limit: 10,
+  });
+
+  const handleFilterChange = useCallback((patch) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const { tasks, pagination, loading, refreshing, error, refetch } =
+    useTasks(filters);
 
   if (loading) {
     return (
@@ -11,7 +27,7 @@ function CompletedTasks() {
         <span className="h-4 w-4 mr-2.5 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
         Loading tasks...
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -19,7 +35,7 @@ function CompletedTasks() {
       <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
         {error}
       </div>
-    )
+    );
   }
 
   return (
@@ -33,9 +49,20 @@ function CompletedTasks() {
         </p>
       </div>
 
-      <TaskTable tasks={tasks} />
+      <TaskFilters
+        filters={filters}
+        onChange={handleFilterChange}
+        refreshing={refreshing}
+      />
+
+      <TaskTable tasks={tasks} onTaskUpdated={refetch} />
+
+      <Pagination
+        pagination={pagination}
+        onPageChange={(page) => handleFilterChange({ page })}
+      />
     </div>
-  )
+  );
 }
 
-export default CompletedTasks
+export default CompletedTasks;

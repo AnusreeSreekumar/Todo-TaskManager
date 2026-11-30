@@ -41,6 +41,8 @@ const taskSchema = mongoose.Schema(
   { timestamps: true },
 );
 
+taskSchema.index({ userId: 1, isDeleted: 1, status: 1, createdAt: -1 });
+
 const Tasks = mongoose.model("tasks", taskSchema);
 
 module.exports = Tasks;

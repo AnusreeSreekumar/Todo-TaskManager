@@ -1,4 +1,3 @@
-import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   CheckSquare,
@@ -8,7 +7,6 @@ import {
   Clock,
   LogOut,
 } from 'lucide-react'
-import './Sidebar.css'
 
 function Sidebar() {
 

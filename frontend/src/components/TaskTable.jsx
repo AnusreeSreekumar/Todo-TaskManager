@@ -1,5 +1,7 @@
-import React from "react";
-import { ClipboardList } from "lucide-react";
+import { useState } from "react";
+import { ClipboardList, Pencil, Trash2 } from "lucide-react";
+import CreateTaskModal from "@/components/CreateTaskModal";
+import { deleteTask, updateTask } from "@/api/tasksApi";
 import {
   Table,
   TableHeader,
@@ -23,9 +25,56 @@ const priorityStyles = {
   Low: "bg-zinc-100 text-zinc-600 border-zinc-200",
 };
 
-function TaskTable({ tasks }) {
+function formatDate(value) {
+  if (!value) return "-";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "-" : date.toLocaleDateString();
+}
+
+function TaskTable({ tasks, onTaskUpdated }) {
+  const [updatingId, setUpdatingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [editingTask, setEditingTask] = useState(null);
+  const [error, setError] = useState("");
+
+  async function handleStatusChange(taskId, newStatus) {
+    setUpdatingId(taskId);
+    setError("");
+
+    try {
+      await updateTask(taskId, { status: newStatus });
+      onTaskUpdated?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function handleDelete(taskId) {
+    if (!window.confirm("Are you sure you want to delete this task?")) return;
+
+    setDeletingId(taskId);
+    setError("");
+
+    try {
+      await deleteTask(taskId);
+      onTaskUpdated?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
-    <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
+    <div className="space-y-3">
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+      <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
       <Table>
         <TableHeader className="bg-zinc-50/80">
           <TableRow className="hover:bg-transparent border-zinc-200">
@@ -50,12 +99,15 @@ function TaskTable({ tasks }) {
             <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-500">
               Category
             </TableHead>
+            <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 text-right">
+              Actions
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {tasks.length === 0 ? (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={7} className="py-12 text-center">
+              <TableCell colSpan={8} className="py-12 text-center">
                 <div className="flex flex-col items-center justify-center text-zinc-500">
                   <ClipboardList className="h-8 w-8 text-zinc-300 mb-2" />
                   <p className="text-sm font-medium text-zinc-700">No tasks found</p>
@@ -75,13 +127,19 @@ function TaskTable({ tasks }) {
                   {task.taskDescription || "-"}
                 </TableCell>
                 <TableCell className="px-4 py-3.5">
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                  <select
+                    value={task.status}
+                    disabled={updatingId === task._id}
+                    onChange={(e) => handleStatusChange(task._id, e.target.value)}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium border cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50 ${
                       statusStyles[task.status] || "bg-zinc-100 text-zinc-700 border-zinc-200"
                     }`}
                   >
-                    {task.status}
-                  </span>
+                    <option value="Todo">Todo</option>
+                    <option value="In-Progress">In-Progress</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
                 </TableCell>
                 <TableCell className="px-4 py-3.5">
                   <span
@@ -93,21 +151,52 @@ function TaskTable({ tasks }) {
                   </span>
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-zinc-600 tabular-nums">
-                  {task.dueDate || "-"}
+                  {formatDate(task.dueDate)}
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-zinc-500 tabular-nums">
-                  {task.completedAt || "-"}
+                  {formatDate(task.completedAt)}
                 </TableCell>
                 <TableCell className="px-4 py-3.5">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-zinc-100 text-zinc-700">
                     {task.category}
                   </span>
                 </TableCell>
+                <TableCell className="px-4 py-3.5 text-right">
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditingTask(task)}
+                      disabled={deletingId === task._id}
+                      title="Edit task"
+                      className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(task._id)}
+                      disabled={deletingId === task._id}
+                      title="Delete task"
+                      className="rounded-lg p-1.5 text-zinc-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </TableCell>
               </TableRow>
             ))
           )}
         </TableBody>
       </Table>
+      </div>
+
+      {editingTask && (
+        <CreateTaskModal
+          task={editingTask}
+          onClose={() => setEditingTask(null)}
+          onSuccess={onTaskUpdated}
+        />
+      )}
     </div>
   );
 }
