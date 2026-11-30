@@ -1,0 +1,12 @@
+
+.dashboard-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: #fafafa;
+}
+
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
