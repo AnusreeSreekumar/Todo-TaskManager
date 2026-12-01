@@ -1,4 +1,6 @@
-const API_BASE = "http://localhost:3000/tasks";
+import { API_URL } from "@/api/config";
+
+const API_BASE = `${API_URL}/tasks`;
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {

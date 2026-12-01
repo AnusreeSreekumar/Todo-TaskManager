@@ -10,17 +10,20 @@ A full-stack MERN Todo / Task Manager application with `httpOnly` cookie-based J
 * **Full Task CRUD:** Create tasks via modal, update status inline in the table, edit full task details in a modal, and soft-delete tasks (`isDeleted: true`).
 * **Server-Side Search, Filtering & Pagination:** Filter by status (including multi-status `Todo,In-Progress` for pending tasks), priority, and category; 300ms debounced text search across task name and description with `AbortController` cancellation; paginated responses (`page`, `limit`).
 * **Live Dashboard Stats:** Server-side MongoDB aggregation (`GET /tasks/stats`) powering Total, In Progress, Completed, and High Priority cards.
+* **Notifications & Confirmation Modals:** Custom React Toast notifications (`ToastProvider`, capped at 3) and a Tailwind `ConfirmDeleteModal` replacing native browser popups.
+* **Automated E2E Testing:** Playwright browser suite covering auth, dashboard stats, task CRUD, search/filtering, and logout.
 
 ---
 
 ## Tech Stack
 
 ### Frontend
-* **React 19** — Custom `useTasks` hook, 300ms debounced search, `AbortController` request cancellation, and reusable modal/filter/pagination components.
+* **React 19** — Custom `useTasks` / `useToast` hooks, 300ms debounced search, `AbortController` request cancellation, and reusable modal/filter/pagination/toast components.
 * **React Router v7** — Nested `DashboardLayout` (`<Outlet />`), active sidebar navigation, and `ProtectedRoute` auth guard.
-* **Vite** — Fast dev server and production bundling (`@tailwindcss/vite`, `@/` path alias).
+* **Vite** — Fast dev server and production bundling (`@tailwindcss/vite`, `@/` path alias, `VITE_API_URL` env support).
 * **Tailwind CSS v4 & Lucide Icons** — Responsive layout, status/priority badges, and action icons.
 * **Base UI / shadcn Table** — Accessible table primitives in `TaskTable`.
+* **Playwright** — End-to-end Chromium functional testing (`tests/e2e.spec.js`).
 
 ### Backend
 * **Node.js & Express 5** — REST API routing (`/user`, `/tasks`) and cookie-based auth middleware.
@@ -86,11 +89,12 @@ cd backend
 npm install
 ```
 
-Create `backend/.env` with:
+Create `backend/.env` with (see `backend/.env.example`):
 ```env
 PORT=3000
 MONGODB_URL=mongodb://localhost:27017/todo-taskmanager
 JWT_SECRET_KEY=your_jwt_secret_key
+CORS_ORIGIN=http://localhost:5173
 ```
 
 Start the backend server:
@@ -103,6 +107,11 @@ npm run dev
 cd frontend
 npm install
 npm run dev
+```
+
+Optionally create `frontend/.env` (see `frontend/.env.example`) to override the default backend URL:
+```env
+VITE_API_URL=http://localhost:3000
 ```
 
 The frontend runs on `http://localhost:5173` and communicates with the backend at `http://localhost:3000`.
@@ -145,11 +154,11 @@ All `/tasks` routes require authentication (`authtoken` cookie).
 * `npm run build` — Build the production bundle into `frontend/dist/`.
 * `npm run lint` — Run ESLint across the frontend.
 * `npm run preview` — Preview the production build locally.
+* `npm run test:e2e` — Run Playwright end-to-end tests in headless Chromium (requires MongoDB).
+* `npm run test:e2e:ui` — Run Playwright tests in interactive UI mode.
 
 ---
 
 ## Current Limitations & Notes
 
-* Frontend API URLs (`http://localhost:3000`) and backend CORS origin (`http://localhost:5173`) are currently hardcoded for local development rather than environment variables.
 * `POST /user/register` accepts `role` directly from the request body; in production, public signups should default to `"User"` rather than allowing self-assigned `"Admin"` accounts.
-* Login and signup forms currently log failed responses to the browser console instead of displaying inline error banners.

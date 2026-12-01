@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ClipboardList, Pencil, Trash2 } from "lucide-react";
 import CreateTaskModal from "@/components/CreateTaskModal";
+import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
+import { useToast } from "@/hooks/useToast";
 import { deleteTask, updateTask } from "@/api/tasksApi";
 import {
   Table,
@@ -35,33 +37,36 @@ function TaskTable({ tasks, onTaskUpdated }) {
   const [updatingId, setUpdatingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [editingTask, setEditingTask] = useState(null);
-  const [error, setError] = useState("");
+  const [deletingTask, setDeletingTask] = useState(null);
+  const toast = useToast();
 
   async function handleStatusChange(taskId, newStatus) {
     setUpdatingId(taskId);
-    setError("");
 
     try {
       await updateTask(taskId, { status: newStatus });
+      toast.success(`Status updated to ${newStatus}`);
       onTaskUpdated?.();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setUpdatingId(null);
     }
   }
 
-  async function handleDelete(taskId) {
-    if (!window.confirm("Are you sure you want to delete this task?")) return;
+  async function confirmDelete() {
+    if (!deletingTask) return;
 
+    const taskId = deletingTask._id;
     setDeletingId(taskId);
-    setError("");
 
     try {
       await deleteTask(taskId);
+      toast.success("Task deleted");
+      setDeletingTask(null);
       onTaskUpdated?.();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setDeletingId(null);
     }
@@ -69,11 +74,6 @@ function TaskTable({ tasks, onTaskUpdated }) {
 
   return (
     <div className="space-y-3">
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
       <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
       <Table>
         <TableHeader className="bg-zinc-50/80">
@@ -174,7 +174,7 @@ function TaskTable({ tasks, onTaskUpdated }) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(task._id)}
+                      onClick={() => setDeletingTask(task)}
                       disabled={deletingId === task._id}
                       title="Delete task"
                       className="rounded-lg p-1.5 text-zinc-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 cursor-pointer"
@@ -195,6 +195,15 @@ function TaskTable({ tasks, onTaskUpdated }) {
           task={editingTask}
           onClose={() => setEditingTask(null)}
           onSuccess={onTaskUpdated}
+        />
+      )}
+
+      {deletingTask && (
+        <ConfirmDeleteModal
+          taskName={deletingTask.taskName}
+          deleting={deletingId === deletingTask._id}
+          onCancel={() => setDeletingTask(null)}
+          onConfirm={confirmDelete}
         />
       )}
     </div>

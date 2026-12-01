@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CheckSquare } from "lucide-react";
+import { useToast } from "@/hooks/useToast";
+import { API_URL } from "@/api/config";
 
 function SignUp() {
   const [formData, setFormData] = useState({
@@ -11,6 +13,7 @@ function SignUp() {
     role: "",
   });
   const navigate = useNavigate();
+  const toast = useToast();
 
   function handleChange(e) {
     const { id, value } = e.target;
@@ -23,7 +26,7 @@ function SignUp() {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
-      const result = await fetch("http://localhost:3000/user/register", {
+      const result = await fetch(`${API_URL}/user/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -37,17 +40,15 @@ function SignUp() {
           role: formData.role,
         }),
       });
-      if(result.ok){
-        navigate("/")
-        const data = await result.json();
-        console.log("Retrieved data", data)
-        return
+      const data = await result.json().catch(() => ({}));
+      if (result.ok) {
+        toast.success("Account created! Please sign in.");
+        navigate("/");
+        return;
       }
-      const data = await result.json();
-      console.log("Signup failed", data)
-      
+      toast.error(data.message || "Signup failed");
     } catch (error) {
-        console.log("SignUp error", error)
+      toast.error(error.message || "Unable to create account");
     }
   }
 

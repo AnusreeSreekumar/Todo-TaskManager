@@ -7,15 +7,18 @@ import {
   Clock,
   LogOut,
 } from 'lucide-react'
+import { useToast } from '@/hooks/useToast'
+import { API_URL } from '@/api/config'
 
 function Sidebar() {
 
   const navigate = useNavigate()
+  const toast = useToast()
 
   const handleLogout = async () => {
     try {
       const response = await fetch(
-        'http://localhost:3000/user/logout',
+        `${API_URL}/user/logout`,
         {
           method: 'POST',
           credentials: 'include'
@@ -23,13 +26,14 @@ function Sidebar() {
       )
 
       if (response.ok) {
+        toast.success('Logged out')
         navigate('/', { replace: true })
       } else {
-        console.log("Logout failed")
+        toast.error('Logout failed')
       }
 
     } catch (error) {
-      console.log("Logout error:", error)
+      toast.error(error.message || 'Logout error')
     }
   }
 

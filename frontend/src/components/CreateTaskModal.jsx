@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { createTask, updateTask } from "@/api/tasksApi";
+import { useToast } from "@/hooks/useToast";
 
 function getInitialForm(task) {
   return {
@@ -18,6 +19,7 @@ function CreateTaskModal({ task, onClose, onSuccess }) {
   const [formData, setFormData] = useState(() => getInitialForm(task));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const toast = useToast();
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -37,15 +39,18 @@ function CreateTaskModal({ task, onClose, onSuccess }) {
 
       if (isEdit) {
         await updateTask(task._id, payload);
+        toast.success("Task updated");
       } else {
         await createTask(payload);
         setFormData(getInitialForm());
+        toast.success("Task created");
       }
 
       onSuccess?.();
       onClose();
     } catch (err) {
       setError(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }

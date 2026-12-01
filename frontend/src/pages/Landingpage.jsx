@@ -1,7 +1,9 @@
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CheckSquare } from "lucide-react";
+import { useToast } from "@/hooks/useToast";
+import { API_URL } from "@/api/config";
 
 function Landingpage() {
   const [form, setForm] = useState({
@@ -9,6 +11,7 @@ function Landingpage() {
     password: "",
   });
   const navigate = useNavigate();
+  const toast = useToast();
 
   function handleChange(e) {
     const { id, value } = e.target;
@@ -22,7 +25,7 @@ function Landingpage() {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
-      const result = await fetch("http://localhost:3000/user/login", {
+      const result = await fetch(`${API_URL}/user/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -33,17 +36,15 @@ function Landingpage() {
           password: form.password,
         }),
       });
-      if(result.ok){
-        const data = await result.json();
-        navigate("/dashboard")
-        console.log(data);
+      const data = await result.json().catch(() => ({}));
+      if (result.ok) {
+        toast.success("Signed in successfully");
+        navigate("/dashboard");
         return;
       }
-      const data = await result.json();
-      console.log("Login failed:", data);
-      
+      toast.error(data.message || "Login failed");
     } catch (error) {
-      console.log("Login error", error);
+      toast.error(error.message || "Unable to sign in");
     }
   }
 
